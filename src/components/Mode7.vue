@@ -95,9 +95,9 @@ const settings = reactive({
 const layers = reactive<Layer[]>([
   {
     id: "ground",
-    image: "/halloface-extended-downscaled.png",
-    width: 1200,
-    height: 604,
+    image: "/winter.png",
+    width: 1280,
+    height: 800,
     offsetX: 0,
     offsetY: 0,
     speedX: 5,
@@ -222,6 +222,7 @@ onMounted(() => {
 
 /* LAYERS */
 .layer {
+  image-rendering: pixelated;
   position: absolute;
 
   width: 300%;
