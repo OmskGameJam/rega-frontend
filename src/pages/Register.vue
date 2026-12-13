@@ -33,25 +33,26 @@ const isMobile = computed(() => viewportWidth.value < 760)
 const TOTAL_STEPS = 10
 
 const currentStep = ref(0)
-const openingPhase = ref<'transition' | 'waiting' | 'ready'>('transition')
+const fadeDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500
+const openingPhase = ref<'fade' | 'waiting' | 'ready'>('fade')
 const isOpening = computed(() => openingPhase.value !== 'ready')
-const isWaiting = computed(() => openingPhase.value === 'waiting')
-useCursorActivity(isWaiting, 'busy')
+useCursorActivity(computed(() => openingPhase.value === 'waiting'), 'busy')
 let openingTimer: ReturnType<typeof setTimeout> | undefined
 const showProgressWindow = ref(false)
 let progressWindowTimer: ReturnType<typeof setTimeout> | undefined
 
-function startOpeningWait() {
-  if (openingPhase.value !== 'transition') return
-
-  openingPhase.value = 'waiting'
+onMounted(() => {
+  // The UI grid debugger can replace the fade, so animationend isn't guaranteed.
   openingTimer = setTimeout(() => {
-    openingPhase.value = 'ready'
-    progressWindowTimer = setTimeout(() => {
-      showProgressWindow.value = true
-    }, 300 + Math.floor(Math.random() * 701))
-  }, 1000 + Math.floor(Math.random() * 2001))
-}
+    openingPhase.value = 'waiting'
+    openingTimer = setTimeout(() => {
+      openingPhase.value = 'ready'
+      progressWindowTimer = setTimeout(() => {
+        showProgressWindow.value = true
+      }, 300 + Math.floor(Math.random() * 701))
+    }, 1000 + Math.floor(Math.random() * 2001))
+  }, fadeDuration)
+})
 
 onBeforeUnmount(() => {
   clearTimeout(openingTimer)
@@ -168,12 +169,19 @@ const SIDEBAR_IMAGES: Record<number, string> = {
 
 const sidebarImage = computed(() => SIDEBAR_IMAGES[currentStep.value] ?? SIDEBAR_IMAGES[0])
 
+const venue = 'IT Парк, пр-т Комарова 21 к1'
+const locationSummary = computed(() => {
+  if (formData.value.where === 'Из ИТ-парка') return venue
+  if (formData.value.where === 'И там, и там') return `Из дома, затем на ярмарку — ${venue}`
+  return formData.value.where
+})
+
 const summaryText = computed(() =>
   `Команда: ${formData.value.name}[br]` +
   `Опыт: ${formData.value.exp}[br]` +
   `Контакты: ${formData.value.contact}[br]` +
   `О команде: ${formData.value.members}[br]` +
-  `Где: ${formData.value.where}[br]` +
+  `Где: ${locationSummary.value}[br]` +
   `Движок: ${formData.value.tech}[br]` +
   `Подготовка: ${formData.value.prepare}[br]` +
   `Совет: ${formData.value.advice}[br]` +
@@ -218,8 +226,9 @@ function goToTeams() {
 </script>
 
 <template>
-  <div class="rega-bg" @animationend.self="startOpeningWait" />
-  <div v-if="!isOpening" v-emoji class="wizard-overlay">
+  <div class="rega-bg" :style="{ animationDuration: fadeDuration + 'ms' }" />
+  <!-- Lay out the installer and load its images and fonts during the opening delay. -->
+  <div v-emoji class="wizard-overlay" :inert="isOpening" :class="{ 'wizard-opening': isOpening }">
     <Typography font-color="black">
       <FileCopyWindow v-if="showProgressWindow" :current-step="currentStep" :total-steps="TOTAL_STEPS" />
       <Window
@@ -345,8 +354,8 @@ function goToTeams() {
               <Box type="border-groove" :extra-styles="{ padding: '12px', marginTop: '12px' }">
                 <RadioButton
                   v-model="formData.where"
-                  value="Из Точки Кипения"
-                  label="С нами, из Точки Кипения на Жукова 21"
+                  value="Из ИТ-парка"
+                  :label="`С нами — ${venue}`"
                 />
                 <RadioButton
                   v-model="formData.where"
@@ -356,7 +365,7 @@ function goToTeams() {
                 <RadioButton
                   v-model="formData.where"
                   value="И там, и там"
-                  label="Из дома, а потом приду в офис на ярмарку"
+                  label="Из дома, а потом приду в IT Парк на ярмарку"
                 />
               </Box>
             </template>
@@ -553,6 +562,11 @@ function goToTeams() {
   z-index: 100;
 }
 
+.wizard-opening {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .wizard-body {
   display: flex;
   min-height: 510px;
@@ -632,7 +646,7 @@ function goToTeams() {
   background-position: top right;
   background-repeat: no-repeat;
   background-size: 100% 100%; /* Width auto, height 100% - stretches vertically */
-  animation: fade 1.5s;
+  animation-name: fade;
 }
 
 @media (max-width: 1499px) {

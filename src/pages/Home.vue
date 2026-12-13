@@ -14,6 +14,8 @@ const shouldBeCompact = computed(() => {
   return breakpoint.value <= 720
 })
 
+// Яндекс Карты используют порядок [долгота, широта].
+const venueCoordinates: [number, number] = [73.310219, 54.983249]
 const blinkColor = ref<string>('')
 
 onMounted(() => {
@@ -48,7 +50,7 @@ onMounted(() => {
           <Typography shorthand="Bold12">
             Игровое Варенье
           </Typography> - это <WeirdText text="ЛЕГЕНДАРНЫЙ" /> омский хакатон по разработке ИГР.<br />
-          Собираемся 8 января в 10:00 в Точке Кипения на Жукова 21 в городе Омске и пишем игру ДВА ДНЯ.
+          Собираемся 8 января в 10:00 в IT Парке на проспекте Комарова 21 к1 и пишем игру ДВА ДНЯ.
         </p>
         <br>
         <p>
@@ -94,23 +96,23 @@ onMounted(() => {
       <div style="display: flex; gap: 8px">
         <NamedPanel label="Место">
           <Typography shorthand="Bold12">
-            Точка Кипения Омск
+            IT Парк
           </Typography>
         </NamedPanel>
-        <NamedPanel label="Адерс">
+        <NamedPanel label="Адрес">
           <Typography shorthand="Bold12">
-            Омск, ул. Маршала Жукова, 21
+            пр-т Комарова 21 к1
           </Typography>
         </NamedPanel>
       </div>
       <Box v-cursor="'crosshair'" type="indent" :extra-styles="{margin: '8px'}">
         <YandexMap
-          :settings="{ location: { center: [73.387463, 54.985395], zoom: 17 }, behaviors: [ 'drag', 'pinchZoom' ] }"
+          :settings="{ location: { center: venueCoordinates, zoom: 17 }, behaviors: [ 'drag', 'pinchZoom' ] }"
           style="height: 300px"
         >
           <YandexMapDefaultSchemeLayer />
           <YandexMapDefaultFeaturesLayer />
-          <YandexMapMarker :settings="{ coordinates: [73.387091, 54.985378] }">
+          <YandexMapMarker :settings="{ coordinates: venueCoordinates }">
             <Typography shorthand="Bold12" :font-color="blinkColor">
               <div style="background: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap;">
                 Вход туташки!
