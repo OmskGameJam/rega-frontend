@@ -1,1 +1,1 @@
-export const EVENT_NOW = 'old60'
+export const EVENT_NOW = 'winter2027'
