@@ -118,7 +118,7 @@ onMounted(async () => {
 .winter-background {
   position: fixed;
   inset: 0;
-  background: url('/winter.png') center / cover;
+  background: url('/winter-extended.png') center / cover;
   image-rendering: pixelated;
 }
 </style>

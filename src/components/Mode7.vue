@@ -95,9 +95,9 @@ const settings = reactive({
 const layers = reactive<Layer[]>([
   {
     id: "ground",
-    image: "/winter.png",
-    width: 1280,
-    height: 800,
+    image: "/winter-extended.png",
+    width: 1200,
+    height: 604,
     offsetX: 0,
     offsetY: 0,
     speedX: 5,
