@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import {
   Button,
   CursorContext,
@@ -19,6 +19,14 @@ import LifeHelpDialog from './components/LifeHelpDialog.vue'
 import { pickCursorScheme } from './helpers/cursorScheme'
 
 const { breakpoint } = useResponsiveBreakpoint(16, [640, 1000, 1200])
+const mobile = matchMedia('(max-width: 720px), (pointer: coarse) and (max-width: 1024px)')
+const staticBackground = ref(mobile.matches)
+function updateBackground() {
+  staticBackground.value = mobile.matches
+}
+mobile.addEventListener('change', updateBackground)
+onUnmounted(() => mobile.removeEventListener('change', updateBackground))
+
 // Change this value to choose which screensaver is built into the banner.
 const screensaver = ref<'pipes' | 'life' | 'pipes3d' | 'none'>('pipes3d')
 const paused = ref(false)
@@ -45,7 +53,8 @@ onMounted(async () => {
 
 <template>
   <CursorContext root :scheme="cursorScheme">
-    <Mode7 />
+    <Mode7 v-if="!staticBackground" />
+    <div v-else class="winter-background" aria-hidden="true" />
     <Snowfall v-if="$route.path === '/'" />
     <div v-emoji>
       <Window v-if="$route.path !== '/registration'" icon="/icons/pipes.png" faux title="Welcome!" style="margin: 32px">
@@ -104,3 +113,12 @@ onMounted(async () => {
     <LifeHelpDialog v-if="screensaver === 'life'" ref="helpDialog" />
   </CursorContext>
 </template>
+
+<style scoped>
+.winter-background {
+  position: fixed;
+  inset: 0;
+  background: url('/winter.png') center / cover;
+  image-rendering: pixelated;
+}
+</style>

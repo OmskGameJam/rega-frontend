@@ -62,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, onMounted, computed, ref } from "vue"
+import { reactive, onMounted, onUnmounted, computed, ref } from "vue"
 import { Button, Window, cursorDirective as vCursor } from "win-55-ui-vue"
 
 type Layer = {
@@ -163,7 +163,9 @@ function getLayerStyle(layer: Layer) {
   const cy = -layer.height * 0.5
 
   return {
-    backgroundImage: `url(${layer.image})`,
+    ...(layer.id === 'clouds'
+      ? { backgroundColor: 'white', maskImage: `url(${layer.image})` }
+      : { backgroundImage: `url(${layer.image})` }),
     transform: `
       translate(-50vw, -50vh)
       rotateX(${layer.rotation}deg)
@@ -182,6 +184,7 @@ const containerStyle = computed(() => ({
   transform: `scale(${settings.scale})`
 }))
 
+let frame = 0
 let last = performance.now()
 
 function loop(now: number) {
@@ -192,12 +195,13 @@ function loop(now: number) {
     updateLayer(layer, dt)
   }
 
-  requestAnimationFrame(loop)
+  frame = requestAnimationFrame(loop)
 }
 
 onMounted(() => {
-  requestAnimationFrame(loop)
+  frame = requestAnimationFrame(loop)
 })
+onUnmounted(() => cancelAnimationFrame(frame))
 </script>
 
 <style scoped>

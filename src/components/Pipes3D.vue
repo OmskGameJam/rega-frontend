@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   AmbientLight, Color, CylinderGeometry, DirectionalLight, InstancedMesh,
   MeshPhongMaterial, Object3D, PerspectiveCamera, Scene, SphereGeometry,
@@ -24,6 +24,10 @@ const colors = [0xff3434, 0x31ff66, 0x398aff, 0xffc928, 0xdf44ff, 0x28ebff, 0xff
 const capacity = 1900
 const up = new Vector3(0, 1, 0)
 
+function mouseOnly(event: PointerEvent) {
+  if (event.pointerType !== 'mouse') event.stopImmediatePropagation()
+}
+
 onMounted(() => {
   const el = canvas.value!
   const context = el.getContext('webgl2')
@@ -33,13 +37,16 @@ onMounted(() => {
   const camera = new PerspectiveCamera(38, 1, 1, 90)
   camera.position.z = 32
   const controls = new OrbitControls(camera, el)
+  // OrbitControls disables native scrolling even when zoom and pan are disabled.
+  el.style.touchAction = 'auto'
   controls.enablePan = false
   controls.enableZoom = false
   controls.rotateSpeed = 0.65
+  let visible = false
   let manual = false
   controls.addEventListener('start', () => { manual = true })
   const scene = new Scene()
-  controls.addEventListener('change', () => renderer.render(scene, camera))
+  controls.addEventListener('change', () => { if (visible && props.paused) renderer.render(scene, camera) })
   const light = new DirectionalLight(0xffffff, 3)
   light.position.set(-4, 6, 5)
   const rim = new DirectionalLight(0xaccaff, 1.8)
@@ -48,9 +55,9 @@ onMounted(() => {
 
   // Share two draw calls across all pipes, including the moving tips.
   const material = new MeshPhongMaterial({ specular: 0xffffff, shininess: 42 })
-  const tubes = new InstancedMesh(new CylinderGeometry(0.29, 0.29, 1, 16), material, capacity)
+  const tubes = new InstancedMesh(new CylinderGeometry(0.29, 0.29, 1, 8), material, capacity)
   // Even a single-segment pipe can have a sphere at both ends.
-  const joints = new InstancedMesh(new SphereGeometry(0.35, 16, 12), material, capacity * 2)
+  const joints = new InstancedMesh(new SphereGeometry(0.35, 8, 6), material, capacity * 2)
   tubes.frustumCulled = joints.frustumCulled = false
   scene.add(tubes, joints)
   const part = new Object3D()
@@ -100,6 +107,8 @@ onMounted(() => {
 
   function advance() {
     if (tubes.count + paths.length > Math.min(capacity, Math.max(950, limit * 95))) reset()
+    const firstTube = tubes.count
+    const firstJoint = joints.count
     let active = 0
     for (const path of paths) {
       if (!path.remaining) finishAndRespawn(path)
@@ -127,20 +136,34 @@ onMounted(() => {
       occupied.add(key(point))
     }
     if (!active) reset()
-    if (tubes.instanceColor) tubes.instanceColor.needsUpdate = true
-    if (joints.instanceColor) joints.instanceColor.needsUpdate = true
+    // Only the newly appended joints and colours change on this step.
+    if (tubes.instanceColor && tubes.count > firstTube) {
+      tubes.instanceColor.addUpdateRange(firstTube * 3, (tubes.count - firstTube) * 3)
+      tubes.instanceColor.needsUpdate = true
+    }
+    if (joints.instanceColor && joints.count > firstJoint) {
+      joints.instanceMatrix.addUpdateRange(firstJoint * 16, (joints.count - firstJoint) * 16)
+      joints.instanceMatrix.needsUpdate = true
+      joints.instanceColor.addUpdateRange(firstJoint * 3, (joints.count - firstJoint) * 3)
+      joints.instanceColor.needsUpdate = true
+    }
   }
 
   function updateTubes(progress: number) {
+    let first = tubes.count
     for (const { index, point, direction } of paths) {
       if (index < 0) continue
       part.position.copy(point).addScaledVector(direction, progress / 2 - 1)
       part.quaternion.setFromUnitVectors(up, direction)
       part.scale.set(1, progress, 1)
       part.updateMatrix()
+      first = Math.min(first, index)
       tubes.setMatrixAt(index, part.matrix)
     }
-    tubes.instanceMatrix.needsUpdate = joints.instanceMatrix.needsUpdate = true
+    if (first < tubes.count) {
+      tubes.instanceMatrix.addUpdateRange(first * 16, (tubes.count - first) * 16)
+      tubes.instanceMatrix.needsUpdate = true
+    }
   }
 
   let progress = 0
@@ -148,7 +171,7 @@ onMounted(() => {
     reset()
     advance()
     updateTubes(1)
-    renderer.render(scene, camera)
+    if (visible) renderer.render(scene, camera)
     progress = 1
   }
   const observer = new ResizeObserver(() => {
@@ -162,11 +185,13 @@ onMounted(() => {
   let last = performance.now()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let elapsed = 0
-  renderer.setAnimationLoop(now => {
-    if (!limit || now - last < 16) return
+  const interval = 1000 / 30
+  let nextFrame = 0
+  function animate(now: number) {
+    if (!limit || now < nextFrame - 0.5) return
+    nextFrame = Math.max(nextFrame + interval, now + interval / 2)
     const delta = Math.min(now - last, 100)
     last = now
-    if (props.paused) return
     if (!manual && !reduced.matches) {
       elapsed += delta
       scene.rotation.y = Math.sin(elapsed / 3400) * 0.26
@@ -180,8 +205,21 @@ onMounted(() => {
     }
     updateTubes(progress)
     renderer.render(scene, camera)
+  }
+
+  function syncAnimation() {
+    last = nextFrame = performance.now()
+    renderer.setAnimationLoop(visible && !props.paused ? animate : null)
+    if (visible && props.paused && limit) renderer.render(scene, camera)
+  }
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    syncAnimation()
   })
+  visibility.observe(el)
+  watch(() => props.paused, syncAnimation)
   cleanup = () => {
+    visibility.disconnect()
     controls.dispose()
     observer.disconnect()
     renderer.setAnimationLoop(null)
@@ -197,7 +235,7 @@ onUnmounted(() => cleanup?.())
 </script>
 
 <template>
-  <canvas ref="canvas" aria-hidden="true" />
+  <canvas ref="canvas" aria-hidden="true" @pointerdown.capture="mouseOnly" />
 </template>
 
 <style scoped>
