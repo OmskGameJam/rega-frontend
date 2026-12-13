@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [vue(), win55ui()],
   resolve: {
     alias: {
-      'win-55-ui-vue/style.css': resolve(__dirname, 'node_modules/win-55-ui-vue/dist/index.css'),
+      'win-55-ui-vue/style.css': resolve(import.meta.dirname, 'node_modules/win-55-ui-vue/dist/index.css'),
     },
   },
 })
