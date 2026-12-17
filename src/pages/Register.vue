@@ -169,19 +169,12 @@ const SIDEBAR_IMAGES: Record<number, string> = {
 
 const sidebarImage = computed(() => SIDEBAR_IMAGES[currentStep.value] ?? SIDEBAR_IMAGES[0])
 
-const venue = 'IT Парк, пр-т Комарова 21 к1'
-const locationSummary = computed(() => {
-  if (formData.value.where === 'Из ИТ-парка') return venue
-  if (formData.value.where === 'И там, и там') return `Из дома, затем на ярмарку — ${venue}`
-  return formData.value.where
-})
-
 const summaryText = computed(() =>
   `Команда: ${formData.value.name}[br]` +
   `Опыт: ${formData.value.exp}[br]` +
   `Контакты: ${formData.value.contact}[br]` +
   `О команде: ${formData.value.members}[br]` +
-  `Где: ${locationSummary.value}[br]` +
+  `Где: ${formData.value.where}[br]` +
   `Движок: ${formData.value.tech}[br]` +
   `Подготовка: ${formData.value.prepare}[br]` +
   `Совет: ${formData.value.advice}[br]` +
@@ -354,8 +347,8 @@ function goToTeams() {
               <Box type="border-groove" :extra-styles="{ padding: '12px', marginTop: '12px' }">
                 <RadioButton
                   v-model="formData.where"
-                  value="Из ИТ-парка"
-                  :label="`С нами — ${venue}`"
+                  value="Из Точки Кипения"
+                  label="С нами, из Точки Кипения на Жукова 21"
                 />
                 <RadioButton
                   v-model="formData.where"
@@ -365,7 +358,7 @@ function goToTeams() {
                 <RadioButton
                   v-model="formData.where"
                   value="И там, и там"
-                  label="Из дома, а потом приду в IT Парк на ярмарку"
+                  label="Из дома, а потом приду в офис на ярмарку"
                 />
               </Box>
             </template>
