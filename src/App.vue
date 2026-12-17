@@ -15,7 +15,7 @@ import { useResponsiveBreakpoint } from './composable/useResponsiveBreakpoint'
 import Snowfall from './components/Snowfall.vue'
 import Mode7 from './components/Mode7.vue'
 import LogoBoxOLD from './components/LogoBoxOLD.vue'
-import LifeHelpDialog from './components/LifeHelpDialog.vue'
+import ScreensaverHelpDialog from './components/ScreensaverHelpDialog.vue'
 import { pickCursorScheme } from './helpers/cursorScheme'
 
 const { breakpoint } = useResponsiveBreakpoint(16, [640, 1000, 1200])
@@ -35,7 +35,7 @@ function restart() {
   logoBox.value?.refresh()
 }
 const logoBox = ref<InstanceType<typeof LogoBoxOLD> | null>(null)
-const helpDialog = ref<InstanceType<typeof LifeHelpDialog> | null>(null)
+const helpDialog = ref<InstanceType<typeof ScreensaverHelpDialog> | null>(null)
 const cursorScheme = ref<string>()
 
 onMounted(async () => {
@@ -92,7 +92,6 @@ onMounted(async () => {
             <img draggable="false" :src="'/win-55-ui/window/x.png'" alt="" />
           </Button>
           <Button
-            v-if="screensaver === 'life'"
             v-cursor="'help'"
             extra-class="titlebar-button"
             base-type="panel-d-2"
@@ -110,7 +109,11 @@ onMounted(async () => {
       <router-view />
     </Typography>
     <EmojiPickerWindow />
-    <LifeHelpDialog v-if="screensaver === 'life'" ref="helpDialog" />
+    <ScreensaverHelpDialog
+      v-if="$route.path !== '/registration' && (screensaver === 'life' || screensaver === 'pipes3d')"
+      ref="helpDialog"
+      :screensaver="screensaver"
+    />
   </CursorContext>
 </template>
 
