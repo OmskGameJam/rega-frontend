@@ -5,8 +5,10 @@ import IntGrid from '../components/IntGrid.vue';
 import { computed } from 'vue';
 import { EVENT_NOW } from '../constants';
 
+const props = defineProps<{ width: number }>()
+
 const c = computed(() => {
-  if (window.innerWidth < 1000) {
+  if (props.width < 1024) {
     return {
       side: 'bottom' as any,
       bias: 'right' as any

@@ -9,7 +9,11 @@ import RegBtn from './RegBtn.vue';
 import CmdMiner from '../components/CmdMiner.vue';
 import ScrollIndicator from '../components/ScrollIndicator.vue';
 
-const { breakpoint } = useResponsiveBreakpoint(16, [720, 1000, 1200])
+const { breakpoint, width } = useResponsiveBreakpoint(16, [720, 1000, 1200])
+// Keep the same 8px minimum side margins as the outer grid.
+const scheduleOffset = computed(() =>
+  Math.max(0, Math.min(32, Math.floor((width.value - breakpoint.value - 16) / 2)))
+)
 const shouldBeCompact = computed(() => {
   return breakpoint.value <= 720
 })
@@ -17,6 +21,13 @@ const shouldBeCompact = computed(() => {
 const blinkColor = ref<string>('')
 
 onMounted(() => {
+  // A scrollbar can appear after IntGrid lays out its rows without a window resize.
+  const observer = new ResizeObserver(() => {
+    width.value = document.body.getBoundingClientRect().width
+  })
+  observer.observe(document.body)
+  onUnmounted(() => observer.disconnect())
+
   const COLOR_A = '#FF4444'
   const COLOR_B = '#4444FF'
 
@@ -36,7 +47,7 @@ onMounted(() => {
 <template>
   <CmdMiner />
   <IntGrid mode="columns" :columns="1" :element-width="breakpoint" align="center">
-    <RegBtn />
+    <RegBtn :width="width" />
     <Window icon="/icons/ogd.png" faux title="О программе">
       <IntGrid :gap="16" :columns="1" align="center" :element-width="breakpoint < 840 ? breakpoint - 64 : 840" style="text-align: center;">
         <Typography shorthand="Regular24" element="h1">
@@ -67,7 +78,7 @@ onMounted(() => {
       </Box>
     </Window>
     <IntGrid mode="columns" :columns="shouldBeCompact ? 1 : 2" :margin-gap="false" :use-offsets="!shouldBeCompact">
-      <Window icon="/icons/calendar.png" data-offset-x="-32" data-offset-y="32" title="Пятница, 8 января" faux>
+      <Window icon="/icons/calendar.png" :data-offset-x="-scheduleOffset" data-offset-y="32" title="Пятница, 8 января" faux>
         <ul style="margin: 16px;">
           <li>Анонс темы хакатона в чате <a href="https://t.me/omsky_gamedev" target="_blank">https://t.me/omsky_gamedev</a></li>
           <li>Открытие в 10:00</li>
@@ -76,7 +87,7 @@ onMounted(() => {
           <li>Уходим домой в 20:00</li>
         </ul>
       </Window>
-      <Window icon="/icons/calendar.png" data-offset-x="32" title="Суббота, 9 января" faux>
+      <Window icon="/icons/calendar.png" :data-offset-x="scheduleOffset" title="Суббота, 9 января" faux>
         <ul style="margin: 16px;">
           <li>Открытие в 10:00</li>
           <li>Делаем игры</li>
@@ -129,7 +140,7 @@ onMounted(() => {
         <li><i>Ш</i>то это - никто не знает, что это; сюда попадают игры, которые <WeirdText text="не такие, как все" canvas-wrapper-style="transform: translateY(-45%) translateX(-25%)" /></li>
       </ul>
     </Box>
-    <RegBtn />
+    <RegBtn :width="width" />
     <Window icon="/icons/ogd.png" faux title="Контакты">
       <Box v-cursor="'text'" type="textarea" :extra-styles="{padding: '24px'}">
         <div class="contact">
