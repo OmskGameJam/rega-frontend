@@ -113,7 +113,10 @@ function trimTeamName(n: string) {
           <div>
             <Typography shorthand="Bold12">
               Участники:
-            </Typography> <RichText allow-sizes>{{ t.members }}</RichText>
+            </Typography>
+            <RichText allow-sizes>
+              {{ t.members }}
+            </RichText>
           </div>
           <br />
           <div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import {
   Button,
   CursorContext,
@@ -12,17 +12,30 @@ import {
 } from 'win-55-ui-vue'
 import type { CursorsManifest } from 'win-55-ui-vue'
 import { useResponsiveBreakpoint } from './composable/useResponsiveBreakpoint'
+import Snowfall from './components/Snowfall.vue'
 import Mode7 from './components/Mode7.vue'
 import LogoBoxOLD from './components/LogoBoxOLD.vue'
-import LifeHelpDialog from './components/LifeHelpDialog.vue'
+import ScreensaverHelpDialog from './components/ScreensaverHelpDialog.vue'
 import { pickCursorScheme } from './helpers/cursorScheme'
 
 const { breakpoint } = useResponsiveBreakpoint(16, [640, 1000, 1200])
+const mobile = matchMedia('(max-width: 720px), (pointer: coarse) and (max-width: 1024px)')
+const staticBackground = ref(mobile.matches)
+function updateBackground() {
+  staticBackground.value = mobile.matches
+}
+mobile.addEventListener('change', updateBackground)
+onUnmounted(() => mobile.removeEventListener('change', updateBackground))
+
 // Change this value to choose which screensaver is built into the banner.
-const screensaver: 'pipes' | 'life' = 'life'
+const screensaver = ref<'pipes' | 'life' | 'pipes3d' | 'none'>('pipes3d')
 const paused = ref(false)
+function restart() {
+  if (screensaver.value === 'pipes3d') paused.value = false
+  logoBox.value?.refresh()
+}
 const logoBox = ref<InstanceType<typeof LogoBoxOLD> | null>(null)
-const helpDialog = ref<InstanceType<typeof LifeHelpDialog> | null>(null)
+const helpDialog = ref<InstanceType<typeof ScreensaverHelpDialog> | null>(null)
 const cursorScheme = ref<string>()
 
 onMounted(async () => {
@@ -40,10 +53,12 @@ onMounted(async () => {
 
 <template>
   <CursorContext root :scheme="cursorScheme">
-    <Mode7 v-if="breakpoint > 720" />
+    <Mode7 v-if="!staticBackground" />
+    <div v-else class="winter-background" aria-hidden="true" />
+    <Snowfall v-if="$route.path === '/'" />
     <div v-emoji>
       <Window v-if="$route.path !== '/registration'" icon="/icons/pipes.png" faux title="Welcome!" style="margin: 32px">
-        <template v-if="screensaver === 'life'" #titlebar-buttons>
+        <template v-if="screensaver === 'life' || screensaver === 'pipes3d'" #titlebar-buttons>
           <Button
             v-cursor="'link'"
             extra-class="titlebar-button"
@@ -59,13 +74,14 @@ onMounted(async () => {
             v-cursor="'link'"
             extra-class="titlebar-button"
             base-type="panel-d-2"
-            aria-label="Заполнить заново"
-            title="Заполнить заново"
-            @click="logoBox?.refresh()"
+            aria-label="Начать заново"
+            title="Начать заново"
+            @click="restart()"
           >
             <img draggable="false" src="/x-buttons/refresh.png" alt="" />
           </Button>
           <Button
+            v-if="screensaver === 'life'"
             v-cursor="'link'"
             extra-class="titlebar-button"
             base-type="panel-d-2"
@@ -74,7 +90,8 @@ onMounted(async () => {
             @click="logoBox?.clear()"
           >
             <img draggable="false" :src="'/win-55-ui/window/x.png'" alt="" />
-          </Button><Button
+          </Button>
+          <Button
             v-cursor="'help'"
             extra-class="titlebar-button"
             base-type="panel-d-2"
@@ -92,6 +109,19 @@ onMounted(async () => {
       <router-view />
     </Typography>
     <EmojiPickerWindow />
-    <LifeHelpDialog ref="helpDialog" />
+    <ScreensaverHelpDialog
+      v-if="$route.path !== '/registration' && (screensaver === 'life' || screensaver === 'pipes3d')"
+      ref="helpDialog"
+      :screensaver="screensaver"
+    />
   </CursorContext>
 </template>
+
+<style scoped>
+.winter-background {
+  position: fixed;
+  inset: 0;
+  background: url('/winter-extended.png') center / cover;
+  image-rendering: pixelated;
+}
+</style>

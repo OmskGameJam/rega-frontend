@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { Button, Typography, Window, cursorDirective as vCursor } from 'win-55-ui-vue'
+
+const props = defineProps<{ screensaver: 'life' | 'pipes3d' }>()
+const pipes = computed(() => props.screensaver === 'pipes3d')
+const icon = computed(() => pipes.value ? '/winter-pipes.png' : '/logo-sand.png')
 
 const helpWindow = ref<InstanceType<typeof Window> | null>(null)
 const isOpen = ref(false)
@@ -34,8 +38,8 @@ defineExpose({ open })
     v-model:x="windowX"
     v-model:y="windowY"
     :width="windowWidth"
-    title="About OgdAgar"
-    icon="/logo-sand.png"
+    :title="pipes ? 'About 3D Pipes' : 'About OgdAgar'"
+    :icon="icon"
     :extra-styles="{ position: 'fixed', height: 'auto', zIndex: 2147483647 }"
   >
     <template #titlebar-buttons>
@@ -51,22 +55,41 @@ defineExpose({ open })
       </Button>
     </template>
     <Typography>
-      <div class="life-help-content">
-        <div class="life-help-about">
-          <img class="life-help-icon" draggable="false" src="/logo-sand.png" alt="" />
+      <div class="help-content">
+        <div class="help-about">
+          <img class="help-icon" draggable="false" :src="icon" alt="" />
           <div>
             <h1>
-              OgdAgar Halloween Edition v1.1
+              {{ pipes ? '3D Pipes v1.0' : 'OgdAgar Halloween Edition v1.1' }}
             </h1>
-            <p>© 2026 Omsky Gamedev</p>
+            <p>© {{ pipes ? 2027 : 2026 }} Omsky Gamedev</p>
           </div>
         </div>
         <hr />
-        <p>Left click and drag to draw sand.</p>
-        <p>Right click and drag to draw life.</p>
-        <p>Drawing replaces the other material. Start on the same material to erase it.</p>
-        <p>Use the play/pause button to stop or resume the simulation.</p>
-        <div class="life-help-actions">
+        <template v-if="pipes">
+          <p>
+            <Typography shorthand="Bold12">
+              Click and drag
+            </Typography> with the mouse to rotate the view, even while paused.
+          </p>
+          <p>
+            Use <Typography shorthand="Bold12">
+              Pause
+            </Typography> to freeze the pipes and Play to watch them grow again.
+          </p>
+          <p>
+            Click <Typography shorthand="Bold12">
+              Restart
+            </Typography> to clear the screen and grow a new set of pipes.
+          </p>
+        </template>
+        <template v-else>
+          <p>Left click and drag to draw sand.</p>
+          <p>Right click and drag to draw life.</p>
+          <p>Drawing replaces the other material. Start on the same material to erase it.</p>
+          <p>Use the play/pause button to stop or resume the simulation.</p>
+        </template>
+        <div class="help-actions">
           <Button
             v-cursor="'link'"
             :extra-styles="{ minWidth: '100px', textAlign: 'center' }"
@@ -81,41 +104,44 @@ defineExpose({ open })
 </template>
 
 <style scoped>
-.life-help-content {
+.help-content {
   padding: 16px;
+  max-height: calc(100dvh - 112px);
+  overflow: auto;
 }
 
-.life-help-about {
+.help-about {
   display: flex;
   align-items: center;
   gap: 16px;
   margin-bottom: 16px;
 }
 
-.life-help-icon {
+.help-icon {
+  image-rendering: pixelated;
   width: 60px;
   height: 60px;
   flex-shrink: 0;
 }
 
-.life-help-content h1 {
+.help-content h1 {
   margin: 0 0 8px;
   font-family: Standard-Bold-12;
   font-size: 24px;
 }
 
-.life-help-content p {
+.help-content p {
   margin: 0 0 8px;
 }
 
-.life-help-content hr {
+.help-content hr {
   margin: 16px 0;
   border: 0;
   border-top: 2px solid #888;
   border-bottom: 2px solid white;
 }
 
-.life-help-actions {
+.help-actions {
   display: flex;
   justify-content: center;
   margin-top: 16px;

@@ -1,5 +1,5 @@
 <template>
-  <div ref="container" class="weird-text-wrapper">
+  <div class="weird-text-wrapper">
     <!-- Fallback OR disabled -->
     <div v-if="fallbackActive" class="fallback-text">
       {{ text }}
@@ -39,7 +39,6 @@ const props = defineProps({
 });
 
 /* ------------------ Refs ------------------ */
-const container = ref<HTMLDivElement | null>(null);
 const canvasWrapper = ref<HTMLDivElement | null>(null);
 const textEl = ref<HTMLDivElement | null>(null);
 

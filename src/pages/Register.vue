@@ -33,25 +33,26 @@ const isMobile = computed(() => viewportWidth.value < 760)
 const TOTAL_STEPS = 10
 
 const currentStep = ref(0)
-const openingPhase = ref<'transition' | 'waiting' | 'ready'>('transition')
+const fadeDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500
+const openingPhase = ref<'fade' | 'waiting' | 'ready'>('fade')
 const isOpening = computed(() => openingPhase.value !== 'ready')
-const isWaiting = computed(() => openingPhase.value === 'waiting')
-useCursorActivity(isWaiting, 'busy')
+useCursorActivity(computed(() => openingPhase.value === 'waiting'), 'busy')
 let openingTimer: ReturnType<typeof setTimeout> | undefined
 const showProgressWindow = ref(false)
 let progressWindowTimer: ReturnType<typeof setTimeout> | undefined
 
-function startOpeningWait() {
-  if (openingPhase.value !== 'transition') return
-
-  openingPhase.value = 'waiting'
+onMounted(() => {
+  // The UI grid debugger can replace the fade, so animationend isn't guaranteed.
   openingTimer = setTimeout(() => {
-    openingPhase.value = 'ready'
-    progressWindowTimer = setTimeout(() => {
-      showProgressWindow.value = true
-    }, 300 + Math.floor(Math.random() * 701))
-  }, 1000 + Math.floor(Math.random() * 2001))
-}
+    openingPhase.value = 'waiting'
+    openingTimer = setTimeout(() => {
+      openingPhase.value = 'ready'
+      progressWindowTimer = setTimeout(() => {
+        showProgressWindow.value = true
+      }, 300 + Math.floor(Math.random() * 701))
+    }, 1000 + Math.floor(Math.random() * 2001))
+  }, fadeDuration)
+})
 
 onBeforeUnmount(() => {
   clearTimeout(openingTimer)
@@ -218,8 +219,9 @@ function goToTeams() {
 </script>
 
 <template>
-  <div class="rega-bg" @animationend.self="startOpeningWait" />
-  <div v-if="!isOpening" v-emoji class="wizard-overlay">
+  <div class="rega-bg" :style="{ animationDuration: fadeDuration + 'ms' }" />
+  <!-- Lay out the installer and load its images and fonts during the opening delay. -->
+  <div v-emoji class="wizard-overlay" :inert="isOpening" :class="{ 'wizard-opening': isOpening }">
     <Typography font-color="black">
       <FileCopyWindow v-if="showProgressWindow" :current-step="currentStep" :total-steps="TOTAL_STEPS" />
       <Window
@@ -553,6 +555,11 @@ function goToTeams() {
   z-index: 100;
 }
 
+.wizard-opening {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .wizard-body {
   display: flex;
   min-height: 510px;
@@ -632,7 +639,7 @@ function goToTeams() {
   background-position: top right;
   background-repeat: no-repeat;
   background-size: 100% 100%; /* Width auto, height 100% - stretches vertically */
-  animation: fade 1.5s;
+  animation-name: fade;
 }
 
 @media (max-width: 1499px) {
